@@ -8,7 +8,7 @@ Vagrant vytvoří virtuální stroj s **Debianem 13** (`bento/debian-13`) a shel
 
 | Soubor | Popis |
 | --- | --- |
-| `Vagrantfile` | Debian 13, VirtualBox, 2 CPU / 2 GB RAM, hostname `zbx8-debian13`, porty 80 → 8080 a 22 → 2206 jen na `127.0.0.1` |
+| `Vagrantfile` | Debian 13, VirtualBox, 2 CPU / 2 GB RAM, porty 80 → 8080 a 22 → 2206 jen na `127.0.0.1` |
 | `scripts/install-zabbix-server.sh` | Repozitář Zabbix 8.0, balíčky, MariaDB, import schématu, konfigurace serveru, agenta a frontendu, služby |
 | `scripts/configure-zabbix-hosts.sh` | Zabbix API: místní host, import `sposdk.cz`, změna hesla `Admin` |
 | `Zabbix/export/sposdk.cz_hosts.yaml` | Export hosta `sposdk.cz` upravený pro Zabbix 8.0 |
@@ -16,7 +16,7 @@ Vagrant vytvoří virtuální stroj s **Debianem 13** (`bento/debian-13`) a shel
 
 ## Předpoklady
 
-- [Vagrant](https://developer.hashicorp.com/vagrant/install) a [VirtualBox](https://www.virtualbox.org/) (testováno s VirtualBoxem 7.1),
+- [Vagrant](https://developer.hashicorp.com/vagrant/install) a [VirtualBox](https://www.virtualbox.org/) (otestováno s Vagrantem 2.4.9 a VirtualBoxem 7.1 na Windows 11),
 - přístup k internetu (balíčky Debianu a `repo.zabbix.com`),
 - volné 2 GB RAM pro VM a volné porty `8080` a `2206` na hostiteli.
 
@@ -49,7 +49,7 @@ Vypnutí a úplné smazání VM: `vagrant halt`, `vagrant destroy -f`.
 
 ### 1. Vagrantfile
 
-Ze vzoru `Vagrant/Vagrantfile-debian` ze zadání jsem vytvořil `Vagrantfile`: box `bento/debian-13`, 2 CPU, 2 GB RAM, hostname `zbx8-debian13`, přesměrování HTTP `80 → 127.0.0.1:8080` a SSH `22 → 127.0.0.1:2206`. Export hosta se do VM nahraje `file` provisionerem do `/tmp`, takže instalace nezávisí na sdílené složce `/vagrant`. Potom běží dva `shell` provisionery.
+Ze vzoru `Vagrant/Vagrantfile-debian` ze zadání jsem vytvořil `Vagrantfile`: box `bento/debian-13`, 2 CPU, 2 GB RAM, přesměrování HTTP `80 → 127.0.0.1:8080` a SSH `22 → 127.0.0.1:2206`. Export hosta se do VM nahraje `file` provisionerem do `/tmp`, takže instalace nezávisí na sdílené složce `/vagrant`. Potom běží dva `shell` provisionery. Hostname `zbx8-debian13` nastavuje až instalační skript (viz Řešení potíží).
 
 ### 2. Instalace (`install-zabbix-server.sh`)
 
@@ -105,19 +105,19 @@ Ve VM (`vagrant ssh`):
 ```bash
 systemctl is-active mariadb zabbix-server zabbix-agent2 apache2
 systemctl status zabbix-server zabbix-agent2 --no-pager
-zabbix_server -V | head -1
-zabbix_agent2 -V | head -1
-zabbix_agent2 -t agent.ping
-zabbix_agent2 -t 'web.certificate.get[sposdk.cz,443]'
+sudo zabbix_server -V | head -1
+sudo zabbix_agent2 -V | head -1
+sudo zabbix_agent2 -t agent.ping
+sudo zabbix_agent2 -t 'web.certificate.get[sposdk.cz,443]'
 sudo mysql -e "SHOW DATABASES; SELECT user,host FROM mysql.user;"
 ```
 
 V prohlížeči na hostiteli:
 
 1. Otevřete <http://127.0.0.1:8080/zabbix/> a přihlaste se jako `Admin`. V záhlaví je název `jirmank · SPOS DK · Zabbix 8.0`.
-2. **Data collection → Hosts**: `jirmank-zbx8-debian13` a `sposdk.cz` mají zelenou ikonu `ZBX`.
+2. **Data collection → Hosts**: `Debian 13 - Zabbix server (jirmank)` (technický název `jirmank-zbx8-debian13`) a `sposdk.cz` mají zelenou ikonu `ZBX`. Výchozí host `Zabbix server` vytváří samotný Zabbix při importu schématu.
 3. **Monitoring → Latest data**, host `jirmank-zbx8-debian13`: hodnoty z agenta (CPU, paměť, souborové systémy…).
-4. **Monitoring → Latest data**, host `sposdk.cz`: položky šablony certifikátu (`Cert: Expires on`, `Cert: Validity`, `Cert: Fingerprint`…). Data se objeví po prvním sběru (výchozí interval šablony je 15 minut).
+4. **Monitoring → Latest data**, host `sposdk.cz`: položky šablony certifikátu (`[sposdk.cz]: Expires on`, `Validation result`, `Last validation status`, `Issuer`…). Data se objeví po prvním sběru (výchozí interval šablony je 15 minut).
 
 ### Snímky obrazovky
 
@@ -135,7 +135,7 @@ Monitoring certifikátu `sposdk.cz`:
 
 ![Certifikát sposdk.cz](Images/certifikat-sposdk.png)
 
-Ověření běhu služeb:
+Ověření běhu služeb (výpis příkazů ve VM přes `vagrant ssh`):
 
 ![systemctl is-active](Images/sluzby.png)
 
@@ -145,9 +145,10 @@ Ověření běhu služeb:
 - **Chyba při `apt-get` nebo `wget`**: VM nemá síť nebo DNS. Po opravě stačí `vagrant provision`, VM není nutné ničit.
 - **Hrozilo nainstalování Zabbixu 7.0 z Debianu**: Debian 13 má vlastní balíčky Zabbixu 7.0. Proto je v `/etc/apt/preferences.d/zabbix` pin na `repo.zabbix.com` a skript kontroluje verzi 8.0.
 - **Import schématu skončí chybou o triggerech/funkcích**: chybí `log_bin_trust_function_creators=1`. Skript ho nastaví jen po dobu importu.
+- **`vagrant up` skončil chybou „The SSH connection was unexpectedly closed by the remote end“ u kroku `Setting hostname...`**: u boxu `bento/debian-13` nastavení `config.vm.hostname` restartovalo síť a shodilo SSH, takže se provisioning vůbec nespustil. Řešení: hostname jsem z `Vagrantfile` odstranil a nastavuje ho `install-zabbix-server.sh` přes `hostnamectl` a `/etc/hosts`. Rozbitou VM opraví `vagrant reload --provision`.
 - **Konce řádků na Windows**: Git na Windows (`core.autocrlf=true`) by skripty převedl na CRLF a bash ve VM by selhal (`$'\r': command not found`). Proto `.gitattributes` vynucuje pro `*.sh`, `*.yaml` a `Vagrantfile` konce řádků LF.
 - **Web hlásí chybu připojení k databázi**: zkontrolujte `sudo systemctl status mariadb` a práva `/etc/zabbix/web/zabbix.conf.php` (`root:www-data 640`).
-- **Host `sposdk.cz` nemá data**: ověřte ve VM `zabbix_agent2 -t 'web.certificate.get[sposdk.cz,443]'`, že VM vidí `sposdk.cz:443`. První hodnoty přijdou po intervalu šablony.
+- **Host `sposdk.cz` nemá data**: ověřte ve VM `sudo zabbix_agent2 -t 'web.certificate.get[sposdk.cz,443]'`, že VM vidí `sposdk.cz:443`. První hodnoty přijdou po intervalu šablony.
 - **Neznám heslo do webu**: `vagrant ssh -c "sudo cat /var/lib/zabbix-install/admin-password"`.
 
 ## Zdroje
