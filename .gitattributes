@@ -1,0 +1,6 @@
+# Skripty běží v Linuxu - vždy LF, i při klonování na Windows (core.autocrlf)
+*.sh        text eol=lf
+*.yaml      text eol=lf
+Vagrantfile text eol=lf
+*.png       binary
+*.jpg       binary

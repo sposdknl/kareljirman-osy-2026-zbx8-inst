@@ -1,0 +1,7 @@
+.vagrant/
+*.log
+*.vdi
+*.vmdk
+.env
+secrets/
+*password*
