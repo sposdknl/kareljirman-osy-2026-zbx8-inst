@@ -10,8 +10,9 @@ Vagrant.configure("2") do |config|
     end
 
     config.vm.define "debian" do |debian|
-        debian.vm.box      = IMAGE_NAME
-        debian.vm.hostname = "zbx8-debian13"
+        debian.vm.box = IMAGE_NAME
+        # Hostname "zbx8-debian13" nastavuje install-zabbix-server.sh (hostnamectl).
+        # debian.vm.hostname u boxu bento/debian-13 restartoval sit a shodil SSH.
 
         # Web Zabbixu: http://127.0.0.1:8080/zabbix/ (jen z hostitele)
         debian.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"

@@ -13,8 +13,15 @@ SECRET_DIR=/var/lib/zabbix-install          # hesla vznikaji az ve VM, nejsou v 
 DB_PASS_FILE="${SECRET_DIR}/db-password"
 SERVER_NAME="jirmank · SPOS DK · Zabbix 8.0"
 AGENT_HOSTNAME="jirmank-zbx8-debian13"
+VM_HOSTNAME="zbx8-debian13"
 
 log() { printf '\n==> %s\n' "$*"; }
+
+# ---------------------------------------------------------------------------
+log "Hostname ${VM_HOSTNAME}"
+hostnamectl set-hostname "${VM_HOSTNAME}"
+sed -i -E '/^127\.0\.1\.1[[:space:]]/d' /etc/hosts
+echo "127.0.1.1 ${VM_HOSTNAME}" >> /etc/hosts
 
 # ---------------------------------------------------------------------------
 log "Zakladni balicky"
