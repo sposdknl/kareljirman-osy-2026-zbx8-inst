@@ -2,6 +2,8 @@
 
 Vagrant vytvoří virtuální stroj s **Debianem 13** (`bento/debian-13`) a shell skripty na něj automaticky nainstalují **Zabbix server 8.0 LTS** s databází **MariaDB**, webové rozhraní na **Apache**, a **Zabbix Agent 2**, který monitoruje místní server. Přes Zabbix API se pak založí místní host a naimportuje host `sposdk.cz` pro monitoring TLS certifikátu.
 
+![Vlastní tematický obrázek vytvořený pomocí AI](Images/cangaroo-zabbix.png)
+
 **Webové rozhraní:** <http://127.0.0.1:8080/zabbix/> (adresa `http://127.0.0.1:8080/` přesměruje tamtéž), uživatel `Admin`.
 
 ## Soubory
